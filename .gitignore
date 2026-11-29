@@ -42,3 +42,5 @@ logs/
 .qoder/
 
 .kiro/
+.prisma-composer/
+.alchemy/
