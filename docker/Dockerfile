@@ -1,4 +1,10 @@
-# 使用 Ubuntu 24.04 作为基础镜像
+# 构建阶段：先用 Maven 编译 Spring Boot 后端，生成 fs-admin.jar
+FROM maven:3.9-eclipse-temurin-21 AS build
+WORKDIR /app
+COPY . .
+RUN mvn clean install -DskipTests
+
+# 运行阶段：使用 Ubuntu 24.04 作为基础镜像
 FROM ubuntu:24.04
 
 RUN sed -i 's@//.*archive.ubuntu.com@//mirrors.aliyun.com@g' /etc/apt/sources.list.d/ubuntu.sources && \
@@ -41,9 +47,9 @@ RUN if [ -d "/usr/share/fonts/chinese" ]; then \
         fc-cache -fv; \
     fi
 
-# 复制项目 Jar 包
-COPY fs-admin/target/fs-admin.jar app.jar
+# 复制构建阶段编译好的 Jar 包（fs-admin 的 finalName 为 fs-admin，故为 fs-admin.jar）
+COPY --from=build /app/fs-admin/target/fs-admin.jar /app.jar
 
 EXPOSE 8080
 
-ENTRYPOINT ["java", "-jar", "/app.jar", "--spring.profiles.active=docker"]
+ENTRYPOINT ["sh", "-c", "java -Dserver.port=${PORT:-8080} -jar /app.jar --spring.profiles.active=docker"]
